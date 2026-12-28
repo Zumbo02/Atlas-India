@@ -67,3 +67,18 @@
 .side-drawer{z-index:900!important}
 body:has(.side-drawer) .floating-top{visibility:hidden}
 .weight{display:grid;font-size:12px;margin:6px 0}.compare{width:100%;font-size:12px;text-align:left;margin-top:12px}.metric meter{width:100%}
+
+/* Lightweight first-paint surface: visible immediately, removed as soon as the
+   MapLibre style is ready. It does not add another tile provider or network request. */
+.map-stage{position:absolute;inset:0;z-index:1;overflow:hidden;background:linear-gradient(145deg,#e8f0e9 0%,#dce9e0 55%,#eaf0e8 100%)}
+.map-stage>.full-map{position:absolute;inset:0}
+.map-loading-surface{position:absolute;inset:0;z-index:2;pointer-events:none;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 48%,#f5f8f1aa 0%,#e8f0e988 55%,#dce9e077 100%)}
+.map-loading-card{width:min(290px,72vw);padding:18px 20px 16px;border:1px solid #ffffffc9;border-radius:18px;background:#fafff4d9;box-shadow:0 12px 34px #183a3018;backdrop-filter:blur(9px);display:grid;grid-template-columns:34px 1fr;gap:5px 12px;align-items:center}
+.map-loading-mark{width:32px;height:32px;border:1px solid #a9cdb7;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:2px;background:#e7f2e8}
+.map-loading-mark i{width:4px;height:13px;border-radius:4px;background:#43876a;transform:skew(-18deg);animation:atlasLoadPulse 1s ease-in-out infinite alternate}
+.map-loading-mark i:nth-child(2){height:19px;animation-delay:.18s}.map-loading-mark i:nth-child(3){height:10px;animation-delay:.36s}
+.map-loading-copy{display:grid;gap:3px}.map-loading-copy b{font-size:11px;color:#315d4b}.map-loading-copy small{font-size:9px;color:#789084}
+.map-loading-track{grid-column:1/-1;height:3px;margin-top:8px;border-radius:9px;background:#dce9df;overflow:hidden}
+.map-loading-track i{display:block;width:38%;height:100%;border-radius:9px;background:#5a9b79;animation:atlasLoadSweep 1.25s ease-in-out infinite}
+@keyframes atlasLoadPulse{to{opacity:.45;transform:skew(-18deg) scaleY(.72)}}@keyframes atlasLoadSweep{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+@media(prefers-reduced-motion:reduce){.map-loading-mark i,.map-loading-track i{animation:none}.map-loading-track i{width:100%;opacity:.65}}

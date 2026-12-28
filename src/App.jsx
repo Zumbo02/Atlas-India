@@ -141,7 +141,9 @@ function App() {
   const [liveConditions,setLiveConditions] = useState(null);
   const [conditionsLoading,setConditionsLoading] = useState(false);
   const [status,setStatus] = useState({});
+  const [baseMapReady,setBaseMapReady] = useState(false);
   const onStatus = useCallback((id,v)=>setStatus(o=>({...o,[id]:v})),[]);
+  const onBaseMapReady = useCallback(ready=>setBaseMapReady(ready),[]);
   const [searchState,setSearchState] = useState("idle");
   const [cursor,setCursor] = useState(-1);
   const searchCache = useRef(new Map());
@@ -239,9 +241,9 @@ function App() {
   const selectedSection = sections.find(s=>s.id===activeSection);
 
   return <div className="atlas-shell">
-    <div><MapContainer center={indiaCenter} zoom={5.5} minZoom={4} maxZoom={18} zoomControl={false} className="full-map">
+    <div className="map-stage"><MapContainer center={indiaCenter} zoom={5.5} minZoom={4} maxZoom={18} zoomControl={false} className="full-map">
       {(gap?.view==="plan"?gap.planCells:gap?.cells)?.map(c=><Rectangle key={gap.city+(gap.view||"")+c.id} bounds={c.bounds} pathOptions={{stroke:false,fillOpacity:.45,fillColor:c.score>66?"#c92a2a":c.score>33?"#f08c00":c.score>0?"#ffd43b":"#2f9e44"}}/>)}
-      <VectorBase language={mapLanguage} terrain={mapStyle==="terrain"} active={activeDetails.map(l=>l.id)} onStatus={onStatus}/>
+      <VectorBase language={mapLanguage} terrain={mapStyle==="terrain"} active={activeDetails.map(l=>l.id)} onStatus={onStatus} onReady={onBaseMapReady}/>
       <FlyToHandler/>
       <MapBridge mapRef={mapRef}/>
       <Viewport onChange={setPosition}/>
@@ -250,7 +252,15 @@ function App() {
       {[selectedPlace,...favorites].filter(Boolean).map((p,i)=><Marker key={`${i}-${p.lat},${p.lng}`} position={[p.lat,p.lng]} icon={markerIcon}><Popup>{p.name}</Popup></Marker>)}
       {home && <Marker position={[home.lat,home.lng]} icon={markerIcon}><Popup><b>Home</b><br/>{home.name}</Popup></Marker>}
       {work && <Marker position={[work.lat,work.lng]} icon={markerIcon}><Popup><b>Work</b><br/>{work.name}</Popup></Marker>}
-    </MapContainer></div>
+    </MapContainer>
+    {!baseMapReady && <div className="map-loading-surface" role="status" aria-live="polite">
+      <div className="map-loading-card">
+        <span className="map-loading-mark" aria-hidden="true"><i/><i/><i/></span>
+        <span className="map-loading-copy"><b>Preparing your map</b><small>Loading geographic layers…</small></span>
+        <span className="map-loading-track"><i/></span>
+      </div>
+    </div>}
+    </div>
 
     <div className="map-wash" aria-hidden="true"/>
     <header className="floating-top">

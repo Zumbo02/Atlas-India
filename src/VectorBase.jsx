@@ -4,7 +4,7 @@ import L from "leaflet";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { STYLE_URL, TILE_LAYERS, labelField } from "./mapstyle.js";
 
-export default function VectorBase({ language, terrain, active, onStatus }) {
+export default function VectorBase({ language, terrain, active, onStatus, onReady }) {
   const map = useMap();
   const [gl,setGl] = useState(null);
   const [error,setError] = useState(false);
@@ -12,18 +12,32 @@ export default function VectorBase({ language, terrain, active, onStatus }) {
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
 
   useEffect(() => {
-    // Light picture tiles appear at once; the vector map (a large download) replaces them when ready.
-    const quick = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap contributors © CARTO" }).addTo(map);
-    let layer, gone = false;
+    // Use the keyless OpenFreeMap vector style as the sole basemap.
+    // CARTO's public raster tiles now require an API key; using them as a
+    // temporary underlay causes an "API key required" watermark during startup.
+    // The Leaflet container's background provides a clean loading surface until
+    // the vector style is ready.
+    let layer, gone = false, maplibre;
+    onReady(false);
     import("@maplibre/maplibre-gl-leaflet").then(() => {
       if (gone) return;
       layer = L.maplibreGL({ style: STYLE_URL, fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap contributors · Terrain: Mapzen' }).addTo(map);
-      const m = layer.getMaplibreMap();
-      m.on("load", () => { setError(false); setGl(m); quick.remove(); });
-      m.on("error", () => { if (!m.isStyleLoaded()) setError(true); });
-    }).catch(() => setError(true));
-    return () => { gone = true; setGl(null); quick.remove(); layer?.remove(); };
-  }, [map]);
+      maplibre = layer.getMaplibreMap();
+      // The style event fires before every visible tile has finished downloading.
+      // Reveal the real map as soon as its style is usable; tiles then fill in progressively.
+      maplibre.once("style.load", () => {
+        if (gone) return;
+        setError(false);
+        setGl(maplibre);
+        onReady(true);
+      });
+      maplibre.on("error", event => {
+        // Tile-level errors can be transient; only treat a style/source failure as fatal.
+        if (!maplibre.isStyleLoaded() && event?.error) setError(true);
+      });
+    }).catch(() => { if (!gone) { setError(true); onReady(false); } });
+    return () => { gone = true; onReady(false); setGl(null); layer?.remove(); };
+  }, [map, onReady]);
 
   useEffect(() => {
     if (!gl) return;
