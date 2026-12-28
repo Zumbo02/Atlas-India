@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "maplibre-gl/dist/maplibre-gl.css";
-import "@maplibre/maplibre-gl-leaflet";
 import { STYLE_URL, TILE_LAYERS, labelField } from "./mapstyle.js";
 
 export default function VectorBase({ language, terrain, active, onStatus }) {
@@ -13,12 +12,17 @@ export default function VectorBase({ language, terrain, active, onStatus }) {
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
 
   useEffect(() => {
-    const layer = L.maplibreGL({ style: STYLE_URL, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap contributors · Terrain: Mapzen' }).addTo(map);
-    const m = layer.getMaplibreMap();
-    const ready = () => { setError(false); setGl(m); };
-    m.on("load", ready);
-    m.on("error", () => { if (!m.isStyleLoaded()) setError(true); });
-    return () => { setGl(null); layer.remove(); };
+    // Light picture tiles appear at once; the vector map (a large download) replaces them when ready.
+    const quick = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap contributors © CARTO" }).addTo(map);
+    let layer, gone = false;
+    import("@maplibre/maplibre-gl-leaflet").then(() => {
+      if (gone) return;
+      layer = L.maplibreGL({ style: STYLE_URL, fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap contributors · Terrain: Mapzen' }).addTo(map);
+      const m = layer.getMaplibreMap();
+      m.on("load", () => { setError(false); setGl(m); quick.remove(); });
+      m.on("error", () => { if (!m.isStyleLoaded()) setError(true); });
+    }).catch(() => setError(true));
+    return () => { gone = true; setGl(null); quick.remove(); layer?.remove(); };
   }, [map]);
 
   useEffect(() => {
